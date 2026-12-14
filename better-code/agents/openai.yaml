@@ -1,0 +1,3 @@
+interface:
+  display_name: "Better Code"
+  short_description: "Codebase audits for simplicity and performance"
