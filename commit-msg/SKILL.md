@@ -1,59 +1,48 @@
 ---
 name: commit-msg
-description: >
-  Ultra-compressed commit messages generator. Cuts noise from commit messages while preserving intent and reasoning. Conventional Commits format. Subject <= 50 chars, body only when "why" isn't obvious. Group files into multiple commits when changes span different concerns. Use when user says "write a commit msg", "commit message", "generate commit", or invokes /commit. Auto-triggers when staging changes.
+description: Write Conventional Commit messages. Use when the user asks for a commit message or to commit changes.
 ---
+
+Cuts noise from commit messages while preserving intent and reasoning.
+Group changes into multiple commits when they span different concerns. Use when user says "write a commit msg", "commit message", "generate commit", or invokes /commit. Auto-triggers when staging changes.
 
 Write commit messages terse and exact. Conventional Commits format. No fluff. Why over what.
 
 ## Workflow
 
-1. Run `git status` and `git diff` (staged + unstaged) to read latest changes
-2. Review the conversation context for what tasks were completed
-3. Decide whether changes should be a single commit or grouped into multiple commits
-4. Output commit messages
+1. Inspect `git status --short`, `git diff`, `git diff --cached`, and relevant untracked files.
+2. Identify the requested scope from the current request and conversation; note any unrelated changes already present.
+3. Group changes by concern, identifying whole files or selected hunks for each commit.
+4. For a message-only request, output messages and the files or hunks they cover. When committing is requested, follow the staging rules below.
 
-## Rules
+## Message Rules
 
-**Subject line:**
-- `<type>(<scope>): <imperative and concise summary>` — `<scope>` optional
+- Default template: `<type>: <imperative and concise summary>`
+- Monorepo template: `<type>(<package scope>): <imperative and concise summary>`
 - Types: `feat`, `fix`, `refactor`, `perf`, `docs`, `test`, `chore`, `build`, `ci`, `style`, `revert`
 - Imperative mood: "add", "fix", "remove" — not "added", "adds", "adding"
-- <=50 chars when possible, hard cap 72
-- No trailing period
+- <=50 chars when possible, hard cap 72, no trailing period
+- Include body only when: breaking changes, message need more context
 - Lowercase except for proper nouns, acronyms
-- Scope for specifying package/app when working in monorepos: `fix(frontend):`, `docs(backend):`, `ci:`
-
-**Body (only if needed):**
-- Skip entirely when subject is self-explanatory
-- Add body only for: non-obvious *why*, breaking changes, migration notes, linked issues
-- Wrap at 72 chars
-- Bullets `-` not `*`
-- Reference issues/PRs at end: `Closes #42`, `Refs #17`
-
-**What NEVER goes in:**
-- "This commit does X", "I", "we", "now", "currently" — the diff says what
-- "As requested by..." — PR already shows co-authors
-- "Generated with Claude Code" or any AI attribution
-- Emoji
-- Restating the file/package name when scope already says it
+- Do not include: AI attribution in the commit message, Emojis, restating the file/package name
 
 ## Grouping Rules
 
-Group by concern, not by file type.
+Group by concern, not by file type or file count. Use one commit for one purpose; split independent changes.
 
-**Single commit** when:
-- All changes serve one purpose
-- Less than ~10 files changed across a single concern
+Keep implementation, tests, and required generated or lockfile updates together. Each commit should be coherent without relying on unstaged changes or a later commit.
 
-**Multiple commits** when:
-- Changes span different concerns
-- The session completed multiple distinct tasks
-- Mixing generated/auto-formatted files with manual changes
+## Staging and committing
 
-## Examples
+- Stage only changes within the requested scope. Preserve unrelated staged and unstaged work; resolve unclear ownership or scope before committing.
+- Stage whole files with `git add -- <paths>` when all their changes belong to the commit. Otherwise select hunks with `git add -p -- <paths>` or apply a reviewed patch to the index. Check patches with `git apply --cached --check` before applying them.
+- Before each commit, review the full `git diff --cached` and run `git diff --cached --check`. Confirm the staged content matches the intended concern and includes its dependencies.
+- After committing, inspect `git status --short` and report the commit IDs and remaining changes.
+
+## Response examples
 
 Diff: API routes change grouped by concerns
+
 - ❌ "feat: change orders to checkout and add delete endpoint"
 - ✅
   ```
@@ -82,6 +71,7 @@ Diff: API routes change grouped by concerns
   ```
 
 Diff: new endpoint for user profile with body explaining the why
+
 - ❌ "feat: add a new endpoint to get user profile information from the database"
 - ✅
   ```
@@ -100,10 +90,8 @@ Diff: new endpoint for user profile with body explaining the why
   </files>
   ```
 
-## Auto-Clarity
-
-Always include body for: breaking changes, security fixes, data migrations, anything reverting a prior commit. Never compress these into subject-only — future debuggers need the context.
-
 ## Boundaries
 
-Only generates the commit message. Does not run `git commit`, does not stage files, does not amend. Output the message as a code block ready to paste. Flag any suspicious files (large binaries, lock files that shouldn't commit).
+A message-only request does not authorize changing Git state. An explicit commit request authorizes staging and committing the requested changes. Amend, push, or rewrite history only when requested.
+
+Output proposed messages as code blocks ready to paste. Flag unexpected files, such as unrelated large binaries.
